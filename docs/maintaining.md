@@ -9,7 +9,7 @@ Staging uses `main`; production uses `release`.
 `warp-server/logic/factorysource/defaults/blueprint.go` and its `blueprint/` prompts.
 It staffs the foreman, lifecycle worker, and read-only researcher. The researcher
 handles bounded informational questions; the same lifecycle worker retains change
-work through triage, specification, implementation, review,
+work through triage, specification, implementation, security checks, review,
 and revisions.
 
 The workflow retains the server’s scoping, spec-approval, and PR-handoff gates.
@@ -19,7 +19,8 @@ Stage prompts use the existing seeded skills rather than embedding their methods
 Hosted objects do not install skill files. The extending factory supplies the
 required skills, including its configured forge, tracker, and chat integrations.
 
-Stage and worker prompts share the server seed workflow, with referenced-mock alignment.
+Stage and worker prompts share the server seed workflow, with a bounded security
+pass before review for changed security surface and referenced-mock alignment.
 Stages retain workflow policy and call skills for methods. Wiring, gates, ownership,
 handoff contracts, platform calls, and safety invariants stay fixed. Method,
 style, and policy sections use editable defaults; mixed sections stay fixed
@@ -56,12 +57,15 @@ Its review policy uses `review_decision_guidance`. Triage uses
 and review uses `review_criteria`.
 
 Triage exposes `issue_tracking` (`when_warranted`, the default, `always`, or
-`never`). 
+`never`). Security checks expose editable `scope` and `checks` sections and
+`additional_escalation_criteria`. Set `additional_security_surfaces` consistently
+on implementation and security-check; a match requires the security pass.
 
 Stage approval instructions defer to the selected approval policy and configured forge
 skill. Shared issue and PR writing defaults use concise outcomes and executable
 checks, scaled to the change. Local factories can retain their templates through
-the existing artifact-template slots. 
+the existing artifact-template slots. Security escalation routing remains local;
+the embedded security pass returns findings, coverage and a recommendation.
 
 Read the [initial core release notes](../changelog/blueprints/core/1.0.0.md).
 
@@ -75,7 +79,7 @@ these skills and its configured integration skills before using the stages.
 Workers report a missing dependency before the operation that requires it.
 
 Stage prompts retain the seed workflow and the existing customization slots.
-Configurable policies remain hosted extensions.
+The hosted security pass and configurable policies remain hosted extensions.
 In particular, the review stage applies the skill’s missing-visual-proof rule
 only when its selected `visual_verification` choice requires proof; mismatched
 supplied proof still fails review. Skill methods do not override that choice.

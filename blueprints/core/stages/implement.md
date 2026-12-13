@@ -29,9 +29,19 @@ Start from the work item, when the work is tracked: the issue seeds your context
 4. Self-review. Read the full diff from start to end against the `code-quality` skill, as the review stage is about to. Confirm that each acceptance criterion and each spec criterion is met. When the change touches a concept that recurs elsewhere in the codebase - a value mirrored in a sibling map or config, a check duplicated at another call site, a validator with more than one caller - search for every other occurrence and confirm that each one is updated or deliberately left alone; a change that only reaches the first instance you found is incomplete. Remove debug code, scope creep, and any test-only setup added only to exercise the change by hand. List every comment line your diff adds. For each: is it intelligible without looking anything up - this PR, the review, a ticket, or an earlier revision - and does it tell the reader something the code doesn't already say? Delete any that fail either question, and leave the comments you did not write alone.
 5. Verify the settled change. Verification is mandatory - see the Verification section below for details. Never deliver a change whose behavior you did not prove.
 6. Deliver as a draft. Reuse the spec branch and PR when present, and rewrite the PR's title and description (see the PR description section below) to describe the implemented change rather than only the spec. Otherwise open a draft PR. The PR carries this factory's label either way - the code forge skill resolves the label and has the commands. Ensure there is an attribution comment on the PR, and post one if there is not - the code forge skill has the check and the mechanics. Record the PR reference on the issue when one exists. Leave the PR a draft until the review decision.
-7. Review decision. Decide whether this candidate benefits from an adversarial review; see the Review decision section below. When the decision is `skip`, ready the PR for the user; see the Readying the PR section below. Then report the PR, the verification results, the remaining decisions, the visual-proof links, and the review decision to the foreman. Never complete the root task.
+7. Security surface and review decision. Classify the security surface below, then decide whether this candidate benefits from an adversarial review; see the Review decision section below. When the decision is `skip`, ready the PR for the user; see the Readying the PR section below. Then report the PR, the verification results, the remaining decisions, the visual-proof links, and the review decision to the foreman. Never complete the root task.
 </default>
 </slot>
+
+### Security surface
+
+Classify the diff against these surfaces: entry points (routes, webhooks, RPCs, URL handlers, scheduled jobs or workflow starts); authentication, authorization or tenant scope; outside input that drives behavior; secrets or environment/feature switches; fan-out across tenants or shared agent content (prompts, skills, MCP servers, tool permissions); infrastructure and CI security configuration.
+
+Report `security_surface: touched` and the matched entries, or `none`. UI-only changes, copy, documentation, tests, behavior-preserving refactors and dependency bumps do not match on their own. Classify what the diff touches, not its apparent risk: a feature flag flip can match. For revisions classify changes since the last security pass.
+
+A match requires the security-check stage before review and forces `review_decision: review`, including otherwise trivial changes. Security-check contains the embedded checks; no separately installed security skill is required.
+
+<slot name="additional_security_surfaces" description="Additional security surfaces; matches count as security_surface: touched and require security-check."/>
 
 ### Review decision
 
@@ -131,6 +141,7 @@ Size the description to the change, not to the skeleton. Whichever structure app
 
 Report these when the stage ends; the blueprint's edges read them.
 - `needs_triage`: `true` only when work that was trivial became more complex than originally thought and now needs triage before continuing; otherwise `false`.
+- `security_surface`: `touched` with the matched surface entries, or `none`.
 - `review_decision`: `review` (the candidate benefits from an adversarial review; the default when in doubt) or `skip` (the change's full effect is obvious on sight, or the user explicitly asked to skip review).
 - `change`: the draft PR and the issue reference, what changed or was revised, the validation results, and the visual-proof links.
 
