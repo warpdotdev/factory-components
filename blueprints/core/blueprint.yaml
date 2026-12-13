@@ -34,7 +34,7 @@ blueprint:
         artifacts: Existing findings, issue, spec, PR, review threads, validation and recoverable proof.
       outputs: |-
         result: one of answered, declined, or pr_delivered.
-        artifacts: Issue/spec/PR references, checks, remaining human decisions and visual-proof links.
+        artifacts: Issue/spec/PR references, checks, security findings/coverage/escalation when checked, remaining human decisions and visual-proof links.
         ownership: Retained conversation, branch, issue coverage and decisions for follow-ups.
       start:
         to:
@@ -103,6 +103,7 @@ blueprint:
           outputs: |-
             needs_triage: true only when work that was trivial now needs triage; otherwise false.
             review_decision: one of review or skip.
+            security_surface: touched with matched entries, or none.
             change: Draft PR and issue reference, implementation or revision, validation results and proof links.
           prompt:
             file: "stages/implement.md"
@@ -116,16 +117,35 @@ blueprint:
               when: "The user declined further work, at scoping or later; report the artifacts and obligations that remain open."
             - stage: "triage"
               when: "needs_triage is true; work that was trivial became more complex than originally thought."
+            - stage: "security-check"
+              when: "security_surface is touched; run the security pass before review."
             - stage: "end"
               when: "review_decision is skip; the change's full effect is obvious on sight, or the user explicitly asked to skip review."
             - stage: "review"
               when: "review_decision is review; when in doubt, review. Default."
+        security-check:
+          description: "Run a bounded security pass on changed security surface."
+          worker: "warp/core/task-worker@^1"
+          inputs: "PR, matched security surface, previous findings and retained decisions."
+          outputs: |-
+            verdict: one of clean, revision_needed, or human_decision_needed.
+            findings: Location, severity, problem, impact, correction and unambiguous/ambiguous classification.
+            coverage: Matched surface, checks run and what was not checked.
+            escalate: yes with a one-line reason for a full review, or no.
+          prompt:
+            file: "stages/security-check.md"
+          to:
+            - stage: "implement"
+              when: "verdict is revision_needed; correct the unambiguous findings on the same PR."
+            - stage: "review"
+              when: "verdict is clean or human_decision_needed; carry findings, coverage and escalation into review."
         review:
           description: "Check the change for correctness and quality."
           worker: "warp/core/task-worker@^1"
           outputs: |-
             verdict: one of accepted, revision_needed, or human_decision_needed.
             findings: Location, severity, problem, impact, correction and unambiguous/ambiguous classification for each finding.
+            security: Matched surface, status/findings, coverage and any escalation reason.
             delivery: Reviewed PR, checks, remaining human decisions and proof; whether a human-facing review was posted.
           prompt:
             file: "stages/review.md"
