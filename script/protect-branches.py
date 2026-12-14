@@ -25,9 +25,9 @@ def ruleset(branch, validator_app):
             {'type': 'deletion'}, {'type': 'non_fast_forward'},
             {'type': 'pull_request', 'parameters': {
                 'required_approving_review_count': 1,
-                'dismiss_stale_reviews_on_push': False,
-                'require_code_owner_review': False,
-                'require_last_push_approval': False,
+                'dismiss_stale_reviews_on_push': True,
+                'require_code_owner_review': True,
+                'require_last_push_approval': True,
                 'required_review_thread_resolution': False,
                 'require_extra_approval_for_unattributed_changes': True,
                 'allowed_merge_methods': ['squash'],
