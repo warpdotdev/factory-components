@@ -1,8 +1,8 @@
-# Shared Factory Components
+# Factory Components
 
 Reusable blueprints and workers for software factories, published by Warp.
 
-## What are shared factory components?
+## What are factory components?
 
 A software factory brings agents, workflows, and engineering practices into one
 shared configuration. Shared factory components let teams start from a published
