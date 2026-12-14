@@ -70,7 +70,7 @@ example, a local worker can extend the hosted task worker and add guidance:
 extends: warp/core/task-worker@^1
 params:
   additional_instructions:
-    text: Use the repository's contribution guide when preparing a pull request.
+    text: Follow the project's coding style and architecture.
 ---
 ```
 
@@ -88,9 +88,7 @@ workers and stages, such as merge and approval policies on the foreman and task
 worker.
 
 Parameters customize instructions. They do not grant credentials, tool access,
-or permission to bypass human checkpoints and repository protections. Bot
-approval records the factory's self-review of a human-authored pull request;
-it is not an independent second review.
+or permission to bypass human checkpoints and repository protections.
 
 ## Choose a version
 
@@ -124,11 +122,10 @@ changelog/                     # Release notes for blueprints and workers
 catalog.yaml                   # Catalog schema version
 ```
 
-## Contributing
+## Learn more
 
-Submit changes through pull requests. For publishing rules, validation checks,
-maintenance versions, and release operations, see the
-[maintainer guide](docs/maintaining.md).
+Read the [component reference](docs/maintaining.md) for configuration choices,
+skill dependencies, and version layout.
 
 To learn more about software factories as code, start with the
 [Open Factory Spec](https://github.com/warpdotdev/open-factory-spec) and the
