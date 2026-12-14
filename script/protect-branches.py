@@ -4,7 +4,7 @@ import argparse
 import json
 import subprocess
 
-REPOSITORY_ID = 1494052777
+REPO = 'warpdotdev/factory-components'
 
 
 def ruleset(branch, validator_app):
@@ -53,12 +53,11 @@ if __name__ == '__main__':
     if not args.apply:
         print(json.dumps(policy, indent=2))
     else:
-        repo = subprocess.check_output(['gh', 'api', f'repositories/{REPOSITORY_ID}', '--jq', '.full_name'], text=True).strip()
-        existing = json.loads(subprocess.check_output(['gh', 'api', '--paginate', '--slurp', f'repos/{repo}/rulesets']))
+        existing = json.loads(subprocess.check_output(['gh', 'api', '--paginate', '--slurp', f'repos/{REPO}/rulesets']))
         matches = [rule for page in existing for rule in page if rule['name'] == policy['name'] and rule['source_type'] == 'Repository']
         if len(matches) > 1:
             raise SystemExit('multiple matching rulesets; resolve before applying')
-        path = f'repos/{repo}/rulesets'
+        path = f'repos/{REPO}/rulesets'
         method = 'POST'
         if matches:
             path += '/' + str(matches[0]['id'])
