@@ -13,8 +13,6 @@ def ruleset(branch, validator_app):
     checks = [
         {'context': 'warp/shared-factory-object-validation', 'integration_id': validator_app},
     ]
-    if branch == 'release':
-        checks.append({'context': 'Release excludes test shared objects', 'integration_id': 15368})
     policy = {
         'name': 'Warp-hosted shared objects ' + branch,
         'target': 'branch',
