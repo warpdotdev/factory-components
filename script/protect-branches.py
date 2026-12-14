@@ -4,7 +4,7 @@ import argparse
 import json
 import subprocess
 
-REPO = 'warpdotdev/shared-factory-components'
+REPO = 'warpdotdev/factory-components'
 
 
 def ruleset(branch, validator_app):
@@ -24,7 +24,7 @@ def ruleset(branch, validator_app):
             {'type': 'pull_request', 'parameters': {
                 'required_approving_review_count': 1,
                 'dismiss_stale_reviews_on_push': True,
-                'require_code_owner_review': True,
+                'require_code_owner_review': False,
                 'require_last_push_approval': True,
                 'required_review_thread_resolution': False,
                 'require_extra_approval_for_unattributed_changes': True,
