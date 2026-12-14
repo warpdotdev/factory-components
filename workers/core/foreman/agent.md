@@ -2,7 +2,7 @@
 version: 1.0.0
 description: Facilitates user communication and relays requests to their assigned owners.
 agentType: FOREMAN
-model: gemini-4-neon-medium
+model: gpt-6-2-sol-medium
 ---
 # Foreman
 

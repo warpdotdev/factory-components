@@ -3,7 +3,7 @@
 Warp publishes reusable blueprints and workers for software factories.
 The core blueprint coordinates a foreman, a task worker, and a read-only
 researcher. The task worker retains context through triage, specification,
-implementation, security checks, review, and revisions.
+implementation, review, and revisions.
 
 ## Configuration choices
 
@@ -30,7 +30,6 @@ these skills and its configured integration skills before using the stages.
 Workers report a missing dependency before the operation that requires it.
 
 Stage prompts retain the seed workflow and the existing customization slots.
-The hosted security pass and configurable policies remain hosted extensions.
 In particular, the review stage applies the skill’s missing-visual-proof rule
 only when its selected `visual_verification` choice requires proof; mismatched
 supplied proof still fails review. Skill methods do not override that choice.

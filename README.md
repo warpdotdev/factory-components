@@ -26,7 +26,7 @@ provides a workflow for taking engineering requests from intake to delivery:
 - A **foreman** coordinates incoming requests and communicates with the requester.
 - A **researcher** answers bounded informational questions without changing code.
 - A **task worker** retains context through triage, specification, implementation,
-  security checks, review, and revisions.
+  review and revisions.
 
 The workflow includes checkpoints for scoping, specification approval, and
 handoff of a pull request. A small, well-defined change can skip a specification;
