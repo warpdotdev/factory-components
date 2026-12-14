@@ -4,7 +4,7 @@ import argparse
 import json
 import subprocess
 
-REPO = 'warpdotdev/shared-factory-components'
+REPO = 'warpdotdev/factory-components'
 
 
 def ruleset(branch, validator_app):
