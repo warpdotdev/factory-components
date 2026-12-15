@@ -45,18 +45,38 @@ References use `warp/<name>@<constraint>` for blueprints and
 version, a major range such as `^1`, or `latest`. A major range limits updates
 to a compatible major version; `latest` does not.
 
-Published production versions are immutable. Release notes describe changes and
-any required upgrade action. Blueprint notes are under
-`changelog/blueprints/<name>/<version>.md`; worker notes are under
+1. Open staging-only PRs against `main`. Keep the current version and do not
+   add a release note. Staging can update the contents of the newest stored
+   version of each component in place.
+2. When you promote changes to production, open a PR against `release`. Bump
+   the version of each component whose content changes and add a release note
+   for each new version in that PR. Do not alter a published production version.
+3. As part of the same release, apply the matching version bumps to `main`.
+   Keep the versions in sync for components on both branches. Preserve any
+   staging changes that are not part of the release.
+
+Release notes describe changes and any required upgrade action. Blueprint notes
+are under `changelog/blueprints/<name>/<version>.md`; worker notes are under
 `changelog/workers/<roster>/<name>/<version>.md`.
 
 ## Maintenance lines
 
 An entry directory is either `<name>` for the current line (at any version), or `<name>@<major>` for a maintenance line. This applies to both `blueprints/<name>@<major>/blueprint.yaml` and `workers/<roster>/<name>@<major>/agent.md`. The suffix must be a plain non-negative integer without leading zeros: `@0` and `@1` are valid; `@01`, `@1.4`, `@v1`, and `@latest` are invalid. A maintenance entry's version must have the directory's major.
 
-Create a maintenance directory only when a backport is needed: copy the entry's last N.x content into `<name>@N/`, apply the fix, and bump its patch version. For production, a fix that applies to two lines requires two edits and version bumps. Delete the maintenance directory to retire that line.
+Create a maintenance directory only when a backport is needed. Copy the entry's
+last N.x content into `<name>@N/` and apply the fix. Bump its patch version in
+the production release PR. A production fix that applies to two lines requires
+two edits and version bumps. Delete the maintenance directory to retire that line.
 
-The suffix is directory-only: the entry is still named `<name>`, and references such as `warp/core/task-worker@^1` stay unchanged. Two directories must not declare the same entry name and version. Versions need not increase relative to the base commit; production content changes still require a version change within each directory. The staging exception applies only to the highest stored version across the entire object, not independently to each maintenance line.
+The suffix is directory-only: the entry is still named `<name>`, and references
+such as `warp/core/task-worker@^1` stay unchanged. Two directories must not
+declare the same entry name and version. Versions need not increase relative to
+the base commit; production content changes still require a version change
+within each directory.
+
+Staging can update the newest stored version of the component, not the newest
+version on each maintenance line. If a backport would change an older stored
+version, prepare the versioned backport in the PR against `release`.
 
 ## Layout
 

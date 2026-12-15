@@ -101,29 +101,29 @@ The foreman presents the readied PR and the self-review outcome to the user for 
 
 <slot name="output_artifact_template" description="The PR description structure, style, and verification report.">
 <default>
-Write the description for a reviewer who will read the diff next. The description states the problem and the net outcome. The diff is the inventory of files.
+Write the description for a reviewer who will read the diff next. Explain what the change accomplishes and why it matters.
 
 Write in the spirit of ASD-STE100 (Simplified Technical English): short sentences in the active voice, one idea per sentence, one meaning per word used consistently, and no vague qualifiers ("as needed", "appropriately", "etc."). Prefer bullets over long prose.
 
 Writing rules:
-- Keep prose proportionate to the change: a small fix needs only the problem, outcome and verification.
-- At most 3 bullets under What. Each bullet is one outcome or behavior change, never one file, function, or commit.
-- Do not list files, symbols, or commits. Do not narrate the implementation sequence. Do not paste the work item, the spec, or the review thread.
+- For a small, straightforward change, state the problem, the outcome, and how you verified it. Use a few short sentences or bullets.
+- For a larger or subtle change, explain the product design and impact: who is affected, what they experience, and why. Explain the technical design: how the final approach works and which trade-offs, risks, or compatibility effects matter to the reviewer. Cover only what applies to the change.
+- Add short headings or bullets when they help the reviewer follow distinct ideas. Explain the final design, not the sequence of edits. Do not list files, symbols, or commits as an inventory. Link to the work item or spec instead of pasting it.
 
-Use the repository's or the organization's PR template when one exists. Look for it in the standard locations, e.g. for GitHub: `.github/PULL_REQUEST_TEMPLATE.md`, `.github/PULL_REQUEST_TEMPLATE/`, `PULL_REQUEST_TEMPLATE.md`, or the organization's `.github` repository. If the template has a Changes, Files, or similar inventory section, write outcomes there under the same 3-bullet cap; do not fill it with a file list. When no template exists, use this default structure:
+Use the repository's or the organization's PR template when one exists. Look for it in the standard locations, e.g. for GitHub: `.github/PULL_REQUEST_TEMPLATE.md`, `.github/PULL_REQUEST_TEMPLATE/`, `PULL_REQUEST_TEMPLATE.md`, or the organization's `.github` repository. If the template has a Changes, Files, or similar inventory section, describe outcomes there rather than listing files. When no template exists, start with this structure:
 
 ```markdown
 ## Why
-The problem or the request. One or two short sentences. Reference the work item.
+The problem or the request. Reference the work item when there is one.
 
 ## What
-The net change in behavior or contract. At most three bullets.
+The net change in behavior or contract. For larger or subtle changes, explain the product impact and technical design here or in separate sections.
 
 ## Verification
 How you proved it: the tests, the checks, and the visual proof for a user-interface change.
 ```
 
-Size the description to the change, not to the skeleton. Whichever structure applies - repo template or the default above - is a ceiling, not a quota to fill: keep every section the template requires, but answer a required one as tersely as the change allows instead of padding it out. Drop only a section the template marks optional, or one that genuinely does not apply to this change - never a required section just because it would repeat another one. A one-line fix earns a sentence or two per required section, not an essay; a large or subtle change still earns a description a reviewer can act on without opening the diff first.
+Keep required template sections. Omit optional sections that do not apply. Include enough detail for the reviewer to understand the result before reading the diff, but do not add detail just to fill a section.
 </default>
 </slot>
 
