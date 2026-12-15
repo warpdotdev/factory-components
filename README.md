@@ -106,11 +106,6 @@ not constrain updates to a major version. Hosted blueprints reference their
 workers by major range so that a new worker major requires a tested blueprint
 release.
 
-`main` feeds staging. Do not bump versions or add release notes for staging-only
-changes. Bump versions and add release notes when you promote changed components
-to `release`, which feeds production. See the
-[maintainer guide](docs/maintaining.md#versions-and-release-notes).
-
 Published production versions are immutable. Read the [release notes](changelog/)
 when evaluating an update. Each component has its own notes, including any action
 needed when upgrading.

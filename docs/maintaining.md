@@ -45,12 +45,15 @@ References use `warp/<name>@<constraint>` for blueprints and
 version, a major range such as `^1`, or `latest`. A major range limits updates
 to a compatible major version; `latest` does not.
 
-1. Open staging PRs against `main`. Keep the current version and do not add a
-   release note. Staging can update the contents of the newest stored version
-   of each component in place.
+1. Open staging-only PRs against `main`. Keep the current version and do not
+   add a release note. Staging can update the contents of the newest stored
+   version of each component in place.
 2. When you promote changes to production, open a PR against `release`. Bump
    the version of each component whose content changes and add a release note
    for each new version in that PR. Do not alter a published production version.
+3. As part of the same release, apply the matching version bumps to `main`.
+   Keep the versions in sync for components on both branches. Preserve any
+   staging changes that are not part of the release.
 
 Release notes describe changes and any required upgrade action. Blueprint notes
 are under `changelog/blueprints/<name>/<version>.md`; worker notes are under
