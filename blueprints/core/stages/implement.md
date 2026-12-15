@@ -103,7 +103,7 @@ The foreman presents the readied PR and the self-review outcome to the user for 
 <default>
 Write the description for a reviewer who will read the diff next. Explain what the change accomplishes and why it matters.
 
-Use Simplified Technical English (ASD-STE100) in every PR description. Use short sentences in the active voice. Keep one idea per sentence, and use the same term for the same concept. Avoid vague qualifiers such as "as needed" or "appropriately". Prefer bullets over long prose.
+Write in the spirit of ASD-STE100 (Simplified Technical English): short sentences in the active voice, one idea per sentence, one meaning per word used consistently, and no vague qualifiers ("as needed", "appropriately", "etc."). Prefer bullets over long prose.
 
 Writing rules:
 - For a small, straightforward change, state the problem, the outcome, and how you verified it. Use a few short sentences or bullets.
