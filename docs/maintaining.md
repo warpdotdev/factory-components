@@ -1,0 +1,81 @@
+# Shared component reference
+
+Warp publishes reusable blueprints and workers for software factories.
+The core blueprint coordinates a foreman, a task worker, and a read-only
+researcher. The task worker retains context through triage, specification,
+implementation, review, and revisions.
+
+## Configuration choices
+
+Workers and stages declare their supported parameters beside their instructions.
+Set overrides through `params`. A text override replaces the parameter's default.
+Use `additional_instructions` to add guidance without replacing a section.
+
+The lifecycle stages expose `visual_verification`. Set it consistently across
+triage, specification, implementation, and review. The foreman and task worker
+also expose autonomy, merge, and approval policies. Keep their choices consistent.
+These parameters customize instructions; they do not grant credentials or
+permission to bypass human checkpoints and repository protections.
+
+Blueprint imports can customize staffing and stage parameters. See the
+[Blueprint guide](https://github.com/warpdotdev/open-factory-spec/blob/main/docs/blueprints.md)
+for the configuration schema.
+
+## Skill dependencies
+
+`warp/core` expects factory-wide `pre-work-checks`, `code-quality`, `code-review`,
+and `ui-verification` skills. Importing a hosted blueprint or
+worker does not install them transitively. A non-seeded factory must supply
+these skills and its configured integration skills before using the stages.
+Workers report a missing dependency before the operation that requires it.
+
+Stage prompts retain the seed workflow and the existing customization slots.
+In particular, the review stage applies the skill’s missing-visual-proof rule
+only when its selected `visual_verification` choice requires proof; mismatched
+supplied proof still fails review. Skill methods do not override that choice.
+
+## Versions and release notes
+
+Each blueprint and worker has its own semantic version. The `catalog.yaml`
+manifest declares only the schema version.
+
+References use `warp/<name>@<constraint>` for blueprints and
+`warp/<roster>/<name>@<constraint>` for workers. A constraint can be an exact
+version, a major range such as `^1`, or `latest`. A major range limits updates
+to a compatible major version; `latest` does not.
+
+Published production versions are immutable. Release notes describe changes and
+any required upgrade action. Blueprint notes are under
+`changelog/blueprints/<name>/<version>.md`; worker notes are under
+`changelog/workers/<roster>/<name>/<version>.md`.
+
+## Maintenance lines
+
+An entry directory is either `<name>` for the current line (at any version), or `<name>@<major>` for a maintenance line. This applies to both `blueprints/<name>@<major>/blueprint.yaml` and `workers/<roster>/<name>@<major>/agent.md`. The suffix must be a plain non-negative integer without leading zeros: `@0` and `@1` are valid; `@01`, `@1.4`, `@v1`, and `@latest` are invalid. A maintenance entry's version must have the directory's major.
+
+Create a maintenance directory only when a backport is needed: copy the entry's last N.x content into `<name>@N/`, apply the fix, and bump its patch version. For production, a fix that applies to two lines requires two edits and version bumps. Delete the maintenance directory to retire that line.
+
+The suffix is directory-only: the entry is still named `<name>`, and references such as `warp/core/task-worker@^1` stay unchanged. Two directories must not declare the same entry name and version. Versions need not increase relative to the base commit; production content changes still require a version change within each directory. The staging exception applies only to the highest stored version across the entire object, not independently to each maintenance line.
+
+## Layout
+
+- `blueprints/<name>/blueprint.yaml` defines the workflow. Its `stages/*.md` files are the stage prompts.
+- `workers/<roster>/<name>/agent.md` defines a worker a blueprint staffs. Its frontmatter carries `version`, `agentType`, and the worker's configuration; its body is the worker's prompt.
+
+## Blueprint shape
+
+The `blueprint` block has a root `worker`, the foreman worker that runs the workflow, a root `start` whose `to` names the first stage, and `stages`. Each stage declares:
+
+- `worker`: the worker that runs the stage.
+- `inputs` and `outputs`: prose contracts describing what the stage receives and reports.
+- `prompt`: the stage prompt, as `{ file: stages/<stage>.md }`.
+- `requires`: capabilities the stage's worker must have, such as an MCP server.
+- `gates`: named human checkpoints with `when`, `prompt`, and `outputs`; the stage waits for the answer before leaving.
+- `start` and `stages`: entry edges and nested stages when a stage is a scope.
+- `to`: the outgoing edges. Use a scalar for a single unconditional edge, or a list of `stage` / `when` entries where `when` is the condition the foreman judges.
+
+`start` and `end` are reserved pseudo-stages and cannot be used as stage names. Stage names are unique. Every stage must be reachable from `start`, and `end` must be reachable, so the workflow can complete.
+
+## Prompts
+
+Prompt bodies use line-start `<slot>` declarations for optional text or text with a `<default>`, and `<choice>` declarations with `<when>` arms for selectable behavior. Put each opening and closing declaration tag on its own line, including when indented under a list item.
