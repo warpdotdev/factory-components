@@ -4,9 +4,9 @@ blueprint:
   start:
     to:
       - stage: "research"
-        when: "The request is a bounded informational question (\"can we do X?\", \"do we support Y?\", \"how does Z work?\") and not a follow-up on existing worker-owned work."
+        when: "The request is a bounded informational question answerable from static sources (\"can we do X?\", \"do we support Y?\", \"how does Z work?\"), not a failure or bug root-cause investigation and not a follow-up on existing worker-owned work."
       - stage: "work"
-        when: "The request asks for a change, names a work item or PR, or needs tracking, reproduction, or scoping. Default."
+        when: "The request asks for a change, investigates why a run, PR, or feature failed, names a work item or PR, or needs tracking, reproduction, or scoping. Default."
   stages:
     research:
       description: "Find answers to questions using relevant sources and evidence."
@@ -21,7 +21,7 @@ blueprint:
         file: "stages/research.md"
       to:
         - stage: "work"
-          when: "outcome is needs_worker; the question requires a change, a tracked issue, a reproduction, or more than a bounded read-only lookup, or the user asks for a change."
+          when: "outcome is needs_worker; the question requires a change, failure root-causing, a tracked issue, a reproduction, or more than a bounded read-only lookup, or the user asks for a change."
         - stage: "end"
           when: "outcome is answered; deliver the cited answer to the user and close out."
     work:
