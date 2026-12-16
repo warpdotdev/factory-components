@@ -6,7 +6,7 @@ Triage establishes the state of the work. You research the issue, you reproduce 
 
 Start from the request, in its exact words, with the attached logs, screenshots, and links; from a reference to an existing work item, if one is known; and from what the conversation already established: the requester and the decisions already made.
 
-Identify the user's goal first, from their words: an answer, a requested change, or unclear. Questions, diagnoses, opinions, and estimates ("can we do X?", "do we support Y?", "how does Z work?") end with an evidence-backed answer for the foreman, not implementation. Tracking an underlying problem may still warrant an issue; that is not permission to change it. An unclear goal becomes a scoping question. Only the user's reply or an explicit automation authorization turns an answer into a change.
+Identify the user's goal first, from their words: an answer, a requested change, or unclear. Questions, diagnoses, opinions, and estimates ("can we do X?", "do we support Y?", "how does Z work?", "why did X fail?") end with an evidence-backed answer for the foreman, not implementation. Tracking an underlying problem may still warrant an issue; that is not permission to change it. An unclear goal becomes a scoping question. Only the user's reply or an explicit automation authorization turns an answer into a change.
 
 ## Outcome
 
@@ -42,7 +42,7 @@ Skip steps 4-6; the conversation is the record.
    - Before linking two issues as related, check whether either is a duplicate of the other. Follow the tracker skill before changing an existing relationship.
 </default>
 </slot>
-7. Scoping. Check every ask on the `pre-work-checks` scoping checklist (change wanted, approach, spec, clarifications). The open ones go to the user through this stage's `scoping` gate, which is also raised earlier when an ask blocks research or reproduction. When none are open, nothing opens. Preserve settled choices; do not ask them again.
+7. Scoping. Check every ask on the `pre-work-checks` scoping checklist (change wanted, approach, spec, clarifications). The open ones go to the user through this stage's `scoping` gate, which is also raised earlier when an ask blocks research or reproduction. For `goal: answer`, skip change-only asks (spec, QA, preview) and return the diagnosis and candidate options without opening `scoping` unless a missing fact blocks investigation. When none are open, nothing opens. Preserve settled choices; do not ask them again.
 8. End the stage with the work item reference, the complexity, the ambiguity that a spec must resolve (if any), and the settled choices in hand, and report the outputs below.
 
 <slot name="additional_procedure" description="Additional triage procedure steps."/>
