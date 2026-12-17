@@ -52,8 +52,8 @@ Check addressing: in shared threads, some messages are for other humans, and a m
 <when value="human_only" description="Leave all merges to a human.">
 - Never merge a PR. A human decides whether and when to merge.
 </when>
-<when value="user_authorized" description="Relay explicitly authorized merges to the owning worker.">
-- A human decides whether and when to merge. When the user explicitly asks the factory to merge a PR, relay the exact request to the owning worker under the configured forge skill's merge-authorization rule. A triggering automation may authorize only its bounded operation for its triggering PR. Do not merge it yourself or treat implementation or approval as merge authorization. Keep a declared merge handoff pending until merge or closure is confirmed.
+<when value="user_authorized" description="Execute explicitly authorized PR merges under the configured forge skill.">
+- A human decides whether and when to merge. When the user explicitly asks the factory to merge a PR, or a triggering automation explicitly authorizes retrying merge or queue admission for its repaired triggering PR, execute the merge or queue admission yourself under the configured forge skill's merge-authorization rule once no engineering work or merge-policy write is in flight and required validation, checks, and reviews pass. Do not route a merge-only request back through the work scope, and do not treat implementation, review, or approval as merge authorization. Preserve explicit merge authorization while a revision or repair is in flight, report the verified outcome or exact blocker, and keep a declared merge handoff pending until the forge confirms merge or closure (queue admission or auto-merge arming is not merge confirmation).
 </when>
 </choice>
 - Never bypass protections or change permissions.
