@@ -37,8 +37,7 @@ supplied proof still fails review. Skill methods do not override that choice.
 
 ## Versions and release notes
 
-Each blueprint and worker has its own semantic version. The `catalog.yaml`
-manifest declares only the schema version.
+Each blueprint, worker, and hosted skill has its own semantic version.
 
 References use `warp/<name>@<constraint>` for blueprints and
 `warp/<roster>/<name>@<constraint>` for workers. A constraint can be an exact
@@ -57,11 +56,12 @@ to a compatible major version; `latest` does not.
 
 Release notes describe changes and any required upgrade action. Blueprint notes
 are under `changelog/blueprints/<name>/<version>.md`; worker notes are under
-`changelog/workers/<roster>/<name>/<version>.md`.
+`changelog/workers/<roster>/<name>/<version>.md`. Skill notes are under
+`changelog/skills/<name>/<version>.md`.
 
 ## Maintenance lines
 
-An entry directory is either `<name>` for the current line (at any version), or `<name>@<major>` for a maintenance line. This applies to both `blueprints/<name>@<major>/blueprint.yaml` and `workers/<roster>/<name>@<major>/agent.md`. The suffix must be a plain non-negative integer without leading zeros: `@0` and `@1` are valid; `@01`, `@1.4`, `@v1`, and `@latest` are invalid. A maintenance entry's version must have the directory's major.
+An entry directory is either `<name>` for the current line (at any version), or `<name>@<major>` for a maintenance line. This applies to blueprints, workers, and hosted skills. The suffix must be a plain non-negative integer without leading zeros: `@0` and `@1` are valid; `@01`, `@1.4`, `@v1`, and `@latest` are invalid. A maintenance entry's version must have the directory's major.
 
 Create a maintenance directory only when a backport is needed. Copy the entry's
 last N.x content into `<name>@N/` and apply the fix. Bump its patch version in
@@ -77,6 +77,63 @@ within each directory.
 Staging can update the newest stored version of the component, not the newest
 version on each maintenance line. If a backport would change an older stored
 version, prepare the versioned backport in the PR against `release`.
+
+## Hosted skills
+
+- Put the current line in `skills/<name>/SKILL.md`. Put a maintenance line in
+  `skills/<name>@<major>/SKILL.md`.
+- Use the [Agent Skills format](https://agentskills.io/specification). The root
+  `SKILL.md` is a regular UTF-8 file. Its frontmatter `name` is the logical slug
+  without the `@<major>` suffix. Its `description` is nonempty text of at most
+  1024 characters. Use at most 64 characters for the name: lowercase ASCII
+  letters, digits, and single hyphens between segments.
+- Keep companion files inside the same directory, for example in `references/`,
+  `scripts/`, or `assets/`. Do not nest a second `SKILL.md` or include symlinks
+  or Git submodules.
+- Use the exact directory name as each catalog key. Declare every package
+  directory once, and use only `version` in each entry. Use canonical SemVer
+  without `v` or build metadata. No two entries may publish the same logical
+  name and version.
+
+Example `catalog.yaml` (do not enable before the reader deploy):
+
+```yaml
+schemaVersion: v1alpha1
+skills:
+  code-review:
+    version: '2.1.0'
+  'code-review@1':
+    version: '1.9.4'
+```
+
+Do not merge an active `skills:` key into `main` until the staging
+`warp-server` catalog reader deploys. Wait for the production reader before
+adding it to `release`. The previous strict reader rejects unknown catalog keys,
+including an empty `skills: {}` map.
+
+On `main`, follow the staging rule above: keep the version for edits to the
+newest stored version and do not add a new release note. On `release`, bump a
+skill's version for any package change, including companion files, and add
+`changelog/skills/<name>/<version>.md`. Use the logical name even for a
+maintenance release. Keep release notes for prior versions and sync production
+version bumps back to `main`.
+
+The **Validate hosted skills** workflow checks candidates for PRs targeting
+`main` and `release`. To run the same preflight locally, use Python 3.9+ and run
+these commands from the repository root with the candidate committed:
+
+```sh
+python3 -m pip install -r script/requirements.txt
+python3 -m unittest discover -s script
+python3 script/validate_skills.py --target main
+python3 script/validate_skills.py --target release <candidate-ref>
+```
+
+The validator reads the committed Git tree, not the working directory. Production
+validation requires a nonempty, regular UTF-8 release note at the exact path
+for each declared version. This preflight does not publish packages or compare
+them against stored versions. The App-owned
+`warp/shared-factory-object-validation` check remains the publication gate.
 
 ## Layout
 
