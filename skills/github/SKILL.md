@@ -1,7 +1,7 @@
 ---
 name: github
 version: 1.0.0
-description: "Work with GitHub branches, commits, and PRs using ordinary Git and the managed GitHub MCP, or the gh CLI for supported legacy runs. Covers direct Git pushes, server-side PR creation, feedback, reviews, and CI. Use for branch, commit, or PR operations on GitHub-hosted repositories."
+description: "Work with GitHub branches, commits, and PRs using the managed GitHub MCP (or the gh CLI for supported legacy runs) and the active Git or verified-commit publishing path. Covers commit publishing, server-side PR creation, feedback, reviews, and CI. Use for branch, commit, or PR operations on GitHub-hosted repositories."
 ---
 
 # github
@@ -13,7 +13,7 @@ How to use GitHub. This skill covers the mechanics of the surface, not what to i
 - **Managed MCP:** When the Warp-managed GitHub MCP is available, use it for GitHub API operations. A run explicitly configured with restricted GitHub credentials must also use this path, even if tool discovery fails.
 - In managed-MCP mode, do not use `gh`, raw GitHub API calls, or scripts that call `gh`. Missing `GH_TOKEN`, `GITHUB_TOKEN`, or CLI login is expected. Do not request personal tokens or extract Git credentials for API calls. Report missing tools and actual MCP errors instead of switching authentication paths.
 - **Legacy CLI:** The `gh` commands and `scripts/resolve-threads` below apply only to runs outside managed-MCP/restricted mode with supported, configured CLI access. Use `gh` non-interactively with `--repo <owner>/<repo>` and `GH_PAGER=cat`. Do not pass `--no-pager` to `gh`; it is not a global `gh` option.
-- Use `git --no-pager` for repository operations in either mode. Local commits do not require GitHub authentication; clone, fetch, and push use the existing Git credential configuration.
+- Use `git --no-pager` for repository operations in either mode. Runtime publishing policy takes precedence over this skill: when runtime instructions require verified commits, stage changes and publish with `publish-verified-commit` instead of local `git commit` and `git push`, and report any failure without falling back to an unsigned commit or push. Otherwise, use ordinary local `git commit` and `git push` with the existing Git credential configuration.
 - Never merge a PR.
 - Discover the actual tools and input schemas before claiming a capability. Documentation or source changes do not prove that this run has the new tools.
 
@@ -35,19 +35,21 @@ GitHub Projects, custom tracker fields, and other tracker-specific metadata are 
 - Branch off the repository's base branch. Confirm the base branch from the repository's conventions; do not assume `main`. Capture it once into a variable (e.g. `BASE_BRANCH=develop`) when you check out, and reuse that value for the PR's MCP `base` argument or CLI `--base`.
 - Name factory branches `factory/<short-slug>`.
 - The git identity and GitHub credentials for this run are already configured. Use them as-is; never set or override them, whether through `git config user.*`, `git -c user.*`, `--author`, or the `GIT_AUTHOR_*`/`GIT_COMMITTER_*` environment variables.
-- For GitHub-hosted repositories, call `get_commit_attribution(owner, repo)` before each new commit only in restricted GitHub runs. Preserve the configured Git identity. Copy the current call's `coauthor_trailer` exactly once if it returns one; otherwise omit human credit. If the tool is unavailable or fails, report the error and do not guess or reuse an earlier trailer. Check the resulting commit metadata before pushing. Do not rewrite earlier commits to change credit.
+- For GitHub-hosted repositories, call `get_commit_attribution(owner, repo)` before each new commit only in restricted GitHub runs. Preserve the configured Git identity. Copy the current call's `coauthor_trailer` exactly once into the commit message (or `--message-file` for `publish-verified-commit`) if it returns one; otherwise omit human credit. If the tool is unavailable or fails, report the error and do not guess or reuse an earlier trailer. With ordinary Git, check the resulting commit metadata before pushing; with `publish-verified-commit`, verify the published commit's author, trailers, and GitHub signature after publication. Do not rewrite earlier commits to change credit.
 - Commit co-author credit is metadata, not authentication. The lookup does not create commits, push them, or return a GitHub token.
 - The server prefers the linked GitHub account's public profile email, then the Factory account email, then GitHub noreply. It trims each email and skips missing or blank values. This lookup does not retrieve private emails or verify which email is primary. Use the returned trailer without substituting or inferring another address.
 - A factory's or agent's display name belongs in labels, comments, and footers - never in a commit's author or committer field.
 
 ## Creating a PR
 
-### Managed MCP: push first, then request a PR
+### Managed MCP: publish commits first, then request a PR
 
-Git and MCP use separate network paths. The runner sends Git pushes directly to GitHub with its restricted App installation token. It does not push code to Warp server, and Warp server does not proxy the Git commands. The runner sends the PR tool request to Warp server, which calls GitHub's PR API using server-selected credentials. For permitted human-authored PRs, the human's token stays on the server; bot-authored PRs use installation credentials.
+Commit publishing and PR creation are separate steps. The runner sends the PR tool request to Warp server, which calls GitHub's PR API using server-selected credentials (the human's token stays on the server for permitted human-authored PRs; bot-authored PRs use installation credentials). For publishing commits, runtime publishing policy takes precedence: when required, publish signed commits with `publish-verified-commit`; otherwise push directly to GitHub with ordinary Git and the existing Git credential configuration.
 
-1. Prepare the intended branch and any new local commits using the guidance above. If the branch is already published with the intended commits, no new commit or push is needed.
-2. Otherwise, push the branch to the intended GitHub repository with ordinary `git push` and the existing Git configuration. If the push fails, report the failure and stop PR creation. Do not upload files to Warp server or try to create a PR for unpublished commits.
+1. Prepare the intended branch using the guidance above. If the remote branch already has the intended commits, no new commit or publish step is needed.
+2. Otherwise, publish the changes before creating a PR:
+   - **When runtime publishing policy requires verified commits:** stage changes with `git add` and publish with `publish-verified-commit --message-file <path>` (adding `--base <branch>` only for a new remote branch) instead of local `git commit` and `git push`. If `publish-verified-commit` is unavailable or fails, report the blocker and stop PR creation; never fall back to an unsigned local commit or `git push`.
+   - **Otherwise (ordinary Git):** create local commits and push the branch with ordinary `git push` and the existing Git configuration. If the push fails, report the failure and stop PR creation. Do not try to create a PR for unpublished commits.
 3. Call `create_pull_request` through the managed MCP with `owner`, `repo`, `head`, `base`, `title`, `body`, and `draft: true`. Use the captured base branch. Read the prepared description file and pass its contents as `body`, not its local path. The tool opens a PR between branches already on GitHub; it does not publish local code. Cross-repository heads are not supported.
 4. Call `report_pr` as soon as creation succeeds, before any labeling operation.
 5. Use `pull_request_read` with `method: "get"` and `pullNumber` to verify the head branch, base branch, and changed-file count. If the PR is wrong, close it with `update_pull_request` and correct the branch selection before creating its replacement.
@@ -70,7 +72,7 @@ GH_PAGER=cat gh pr create --draft --repo <owner>/<repo> --head <branch> --base "
 
 ## Native PR stacks
 
-Push each branch and create/report each PR first. Set the bottom PR's base to the trunk and each later PR's base to the previous layer's head branch. Native stack operations do not push commits or create PRs.
+Publish each branch (using `publish-verified-commit` when required by runtime publishing policy, or ordinary `git push` otherwise) and create/report each PR first. Set the bottom PR's base to the trunk and each later PR's base to the previous layer's head branch. Native stack operations do not publish commits or create PRs.
 
 - Use `pull_request_stack_read` with `method: list`, optionally `pull_request`, and `page`/`per_page`; use `method: get` with `stack_number` for details. Members are ordered bottom to top.
 - Use `pull_request_stack_write` with `method: create` and ordered `pull_requests`. Use `method: add`, `stack_number`, and new members above the current top to extend it. GitHub validates branch links.
@@ -262,7 +264,7 @@ GH_PAGER=cat gh pr view <pr> --repo <owner>/<repo> --json mergeable,mergeStateSt
 
 - Interpret the fields for the selected API: MCP PR details expose REST's `mergeable_state`, not the boolean-or-null `mergeable` field; `gh pr view` uses the GraphQL fields below. Missing or `unknown` merge state is not proof of a conflict or readiness to merge.
 - For the legacy CLI, `mergeable: MERGEABLE` with `mergeStateStatus` of `CLEAN`, `BLOCKED`, or `HAS_HOOKS` is a healthy state. `BLOCKED` frequently means only that a review or branch protection is outstanding.
-- `CONFLICTING`, `DIRTY`, or `BEHIND`: fetch the base branch and merge it into the PR branch. Do not rebase a branch that others share. Resolve only mechanically safe conflicts, push, and check again.
+- `CONFLICTING`, `DIRTY`, or `BEHIND`: fetch the base branch and merge it into the PR branch. Do not rebase a branch that others share. Resolve only mechanically safe conflicts, publish the merge using the active publishing path (following runtime `publish-verified-commit --merge-pr` rules without unsigned fallback when verified commits are required, or ordinary `git push` otherwise), and check again.
 - `UNKNOWN` or null: GitHub is still computing. Retry a few times with short delays. Do not convert an unknown result into a claim of success.
 - These commands are point-in-time reads. Do not block on CI: never sleep-and-recheck until the checks finish before reporting or handing off a PR. Report the current state and move on; a CI failure that lands later arrives as its own follow-up.
 
