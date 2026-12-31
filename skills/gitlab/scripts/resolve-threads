@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+"""Resolve specific review discussions on a GitLab merge request after a revision.
+
+After a revision pushes commits that address review comments, call this script
+to resolve the specific discussions whose feedback was addressed.  Before
+resolving each discussion this script posts a reply linking to the revision
+commit so resolved discussions carry a traceable audit comment.  Only the
+explicitly listed discussion IDs are touched; any other unresolved discussion
+is left alone.
+
+Unlike the GitHub equivalent, this script is REST-only: GitLab has no
+GraphQL mutation for thread resolution, so both the reply and the resolve
+step go through `glab api` calls against the REST discussions endpoints.
+
+Usage:
+  resolve-threads --repo <group/project> --mr <iid> \\
+    --discussion-ids <id1,id2,...> --revision <N> --commit-sha <sha> \\
+    --footer <footer>
+
+Arguments:
+  --repo            Project in group/project format (nested namespaces
+                     included, e.g. warpdotdev/platform/factory-agents).
+  --mr              Merge request internal ID (iid).
+  --discussion-ids  Comma-separated list of discussion IDs to resolve.
+                     Obtain these from the discussions REST endpoint
+                     (each entry's `id` field).  Only these specific
+                     discussions are touched; unrelated or unaddressed
+                     discussions are not resolved.
+  --revision        Revision number (1 for the first revision of the MR).
+                     Used to compose the reply comment.
+  --commit-sha      SHA of the revision commit that addressed the
+                     discussions.  Used to build a hyperlink in the reply:
+                     "[addressed on revision # N](<project web_url>/-/commit/<sha>)".
+                     The commit URL is derived from the project's own
+                     web_url rather than assuming gitlab.com, so a
+                     self-managed instance resolves correctly.  Either
+                     --commit-sha or --commit-url must be provided.
+  --commit-url      Full URL of the revision commit (alternative to
+                     --commit-sha; use when you already have the complete
+                     URL).  If both are given, --commit-url takes
+                     precedence.
+  --footer          Footer line linking to the session and run (e.g.
+                     "[Open session](...) · [View in factory](...)").
+                     Appended to every resolved discussion's reply.
+                     Pass an empty string when neither link is available.
+
+Exits 0 on success (including when --discussion-ids resolves to an empty
+list). Exits nonzero on hard errors (glab not installed, API failure,
+unknown discussion ID).
+Prints a JSON summary: {"resolved": N} where N is the count of discussions
+resolved.
+"""
+import argparse
+import json
+import subprocess
+import sys
+import urllib.parse
+
+
+def die(msg, code=1):
+    sys.stderr.write(msg.rstrip() + "\n")
+    sys.exit(code)
+
+
+def glab_api(args, method="GET"):
+    """Run a `glab api` call and return the parsed JSON response.
+
+    Fails loudly on any error, including a missing `glab` binary.
+    """
+    full_args = ["glab", "api", "--method", method] + args
+    try:
+        proc = subprocess.run(full_args, capture_output=True, text=True)
+    except FileNotFoundError:
+        die("`glab` CLI not found on PATH; install/authenticate the GitLab CLI")
+    if proc.returncode != 0:
+        die("`glab api " + " ".join(args) + "` failed:\n" + (proc.stderr.strip() or "(no stderr)"))
+    if not proc.stdout.strip():
+        return {}
+    try:
+        return json.loads(proc.stdout)
+    except json.JSONDecodeError as exc:
+        die(f"unexpected non-JSON response from glab api: {exc}")
+
+
+def project_web_url(project_id):
+    """Fetch the project's own web_url, so a commit link never assumes gitlab.com."""
+    project = glab_api([f"projects/{project_id}"])
+    web_url = project.get("web_url")
+    if not web_url:
+        die(f"project {project_id!r} response had no web_url")
+    return web_url
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        prog="resolve-threads",
+        description=(
+            "Resolve specific review discussions on a GitLab merge request after a "
+            "revision. Posts a markdown hyperlink reply linking to the revision commit "
+            "on each targeted discussion before resolving it via the REST discussions "
+            "endpoint. Only the explicitly listed discussion IDs are touched; unrelated "
+            "or unaddressed discussions are left alone."
+        ),
+    )
+    parser.add_argument(
+        "--repo",
+        required=True,
+        help="Project in group/project format (nested namespaces included).",
+    )
+    parser.add_argument(
+        "--mr",
+        required=True,
+        type=int,
+        help="Merge request internal ID (iid).",
+    )
+    parser.add_argument(
+        "--discussion-ids",
+        required=True,
+        help=(
+            "Comma-separated list of discussion IDs to resolve. "
+            "Only these discussions are touched; unrelated discussions are left alone."
+        ),
+    )
+    parser.add_argument(
+        "--revision",
+        required=True,
+        type=int,
+        help=(
+            "Revision number (1 for the first revision of the MR). "
+            "Used to compose the reply comment label: 'addressed on revision # N'."
+        ),
+    )
+    parser.add_argument(
+        "--commit-sha",
+        default=None,
+        help=(
+            "SHA of the revision commit that addressed the discussions. Used to build "
+            "a hyperlink in the reply: '[addressed on revision # N](<web_url>/-/commit/<sha>)'. "
+            "Either --commit-sha or --commit-url must be provided."
+        ),
+    )
+    parser.add_argument(
+        "--commit-url",
+        default=None,
+        help=(
+            "Full URL of the revision commit (alternative to --commit-sha; use when "
+            "you already have the complete URL). If both are given, --commit-url "
+            "takes precedence."
+        ),
+    )
+    parser.add_argument(
+        "--footer",
+        required=True,
+        help=(
+            "Footer line linking to the session and run, appended to the reply "
+            "posted on every resolved discussion. May be empty when neither link is available."
+        ),
+    )
+    args = parser.parse_args(argv)
+
+    if "/" not in args.repo:
+        die("--repo must be in group/project format")
+
+    if not args.commit_sha and not args.commit_url:
+        die("one of --commit-sha or --commit-url is required")
+
+    project_id = urllib.parse.quote(args.repo, safe="")
+
+    # Build the commit URL from --commit-sha when --commit-url was not given.
+    # Derived from the project's own web_url so a self-managed instance
+    # resolves correctly instead of a hardcoded gitlab.com link.
+    if args.commit_url:
+        commit_url = args.commit_url
+    else:
+        commit_url = f"{project_web_url(project_id)}/-/commit/{args.commit_sha}"
+
+    target_ids = [did.strip() for did in args.discussion_ids.split(",") if did.strip()]
+    if not target_ids:
+        print(json.dumps({"resolved": 0}))
+        return 0
+
+    # Note the space between '#' and the number: `# N`, not `#N`. Without it,
+    # GitLab would auto-link `#N` to issue/MR number N in the target project.
+    reply_body = f"[addressed on revision # {args.revision}]({commit_url})"
+    if args.footer.strip():
+        reply_body += f"\n\n{args.footer}"
+
+    resolved_count = 0
+    for discussion_id in target_ids:
+        # An unknown discussion_id surfaces here as a 404, which glab_api
+        # already reports with glab's own rendered API error (status and
+        # message) before this call can return, so there is no separate
+        # "not found" branch to write here: it would never run.
+        discussion = glab_api([f"projects/{project_id}/merge_requests/{args.mr}/discussions/{discussion_id}"])
+
+        if discussion.get("notes") and discussion["notes"][0].get("resolved"):
+            # Already resolved from a previous attempt; count it and skip.
+            resolved_count += 1
+            continue
+
+        # Post "addressed on revision # N" reply before resolving.
+        glab_api(
+            [f"projects/{project_id}/merge_requests/{args.mr}/discussions/{discussion_id}/notes",
+             "-f", f"body={reply_body}"],
+            method="POST",
+        )
+
+        # Resolve the discussion via the REST endpoint. -F (not -f) is
+        # required: -f is glab's --raw-field and always serializes the
+        # value as a JSON string ({"resolved":"true"}), while GitLab
+        # declares `resolved` as a Boolean parameter. -F infers the type
+        # instead, sending the real boolean ({"resolved":true}).
+        glab_api(
+            [f"projects/{project_id}/merge_requests/{args.mr}/discussions/{discussion_id}",
+             "-F", "resolved=true"],
+            method="PUT",
+        )
+        resolved_count += 1
+
+    print(json.dumps({"resolved": resolved_count}))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
