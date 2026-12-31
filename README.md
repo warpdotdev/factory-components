@@ -8,12 +8,14 @@ A software factory brings agents, workflows, and engineering practices into one
 shared configuration. Shared factory components let teams start from a published
 workflow and adapt it to their own repositories and conventions.
 
-This repository contains two kinds of components:
+This repository contains these kinds of components:
 
 - **Blueprints** define how work moves through stages, transitions, and human
   checkpoints.
 - **Workers** define the agents that carry out that work, including their
   responsibilities and instructions.
+- **Automations** define the events that start work and the prompt each run
+  receives.
 
 These definitions build on the [Open Factory Spec](https://github.com/warpdotdev/open-factory-spec).
 [Warp Factories](https://www.warp.dev/factories) runs them in the cloud.
@@ -92,13 +94,14 @@ or permission to bypass human checkpoints and repository protections.
 
 ## Choose a version
 
-Blueprints and workers have separate semantic versions. References use these
-forms:
+Each blueprint, worker, and automation has its own semantic version. References
+use these forms:
 
 | Object | Reference |
 | --- | --- |
 | Blueprint | `warp/core@^1` |
 | Worker | `warp/core/task-worker@^1` |
+| Automation | `warp/github-pr-labeled@^1` |
 
 Use a major range such as `^1` to accept compatible updates, or an exact version
 such as `1.0.0` to select a specific release. `latest` is also supported, but does
@@ -118,7 +121,9 @@ blueprints/<name>/
 └── stages/*.md                # Instructions for each stage
 workers/<roster>/<name>/
 └── agent.md                   # Worker configuration, version, and instructions
-changelog/                     # Release notes for blueprints and workers
+automations/<name>/
+└── automation.md              # Triggers, version, and prompt
+changelog/                     # Release notes for each component version
 catalog.yaml                   # Catalog schema version
 ```
 
