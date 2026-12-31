@@ -170,8 +170,14 @@ A GitHub Enterprise Server host needs one local automation per host. It
 extends the hosted automation and sets `displayName` and `triggers`, with
 `ghes_instance_uid` in each filter.
 
-`github-pr-labeled` and `github-pr-labeled-review` differ only in their prompt.
-The first tells the foreman to enter the review stage. The second is for an
-automation whose `stage` is the review stage. Include one of them, not both:
-both start on the same event. No hosted definition sets `stage`; a Factory
-override sets it to send the run to a blueprint stage.
+### Stages
+
+Two automations send their runs to a stage of the `warp/core` blueprint:
+`github-pr-labeled-review` sets `stage: review` and
+`github-pr-review-submitted` sets `stage: implement`. A Factory applies them
+unchanged only when its blueprint declares that stage. To run one without the
+stage, add an override that sets `worker`; `worker` replaces `stage`.
+
+`github-pr-labeled` starts on the same event as `github-pr-labeled-review` and
+sets no stage: its prompt tells the foreman to enter the review stage. Include
+one of the two, not both.

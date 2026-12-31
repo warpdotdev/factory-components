@@ -1,6 +1,7 @@
 ---
 version: 1.0.0
 displayName: GitHub PR review submitted
+stage: implement
 triggers:
   - provider: github
     event: pull_request_review_submitted

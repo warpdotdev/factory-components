@@ -1,6 +1,7 @@
 ---
 version: 1.0.0
 displayName: GitHub PR labeled
+stage: review
 triggers:
   - provider: github
     event: pull_request_labeled
