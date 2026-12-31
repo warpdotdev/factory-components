@@ -38,7 +38,7 @@ supplied proof still fails review. Skill methods do not override that choice.
 ## Versions and release notes
 
 Each blueprint, worker, and automation has its own semantic version. The
-`catalog.yaml` manifest declares only the schema version.
+`warp-factory-component-exports.yaml` manifest declares only the schema version.
 
 References use `warp/<name>@<constraint>` for blueprints and automations, and
 `warp/<roster>/<name>@<constraint>` for workers. A constraint can be an exact

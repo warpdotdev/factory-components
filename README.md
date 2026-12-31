@@ -124,7 +124,7 @@ workers/<roster>/<name>/
 automations/<name>/
 └── automation.md              # Triggers, version, and prompt
 changelog/                     # Release notes for each component version
-catalog.yaml                   # Catalog schema version
+warp-factory-component-exports.yaml  # Export manifest schema version
 ```
 
 ## Learn more
