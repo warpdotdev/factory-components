@@ -119,7 +119,7 @@ blueprints/<name>/
 workers/<roster>/<name>/
 └── agent.md                   # Worker configuration, version, and instructions
 changelog/                     # Release notes for blueprints and workers
-catalog.yaml                   # Catalog schema version
+warp-factory-component-exports.yaml  # Export manifest schema version
 ```
 
 ## Learn more
