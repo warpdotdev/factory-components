@@ -47,8 +47,8 @@ to a compatible major version; `latest` does not.
 
 1. Open staging-only PRs against `main`. Keep the current version and do not
    add a release note. Staging can update the contents of the newest stored
-   version of each component in place. A new component starts at `1.0.0` and
-   needs its release note in the PR that adds it.
+   version of each component in place. A new component starts at `1.0.0`. Add
+   its release note in the PR that adds it.
 2. When you promote changes to production, open a PR against `release`. Bump
    the version of each component whose content changes and add a release note
    for each new version in that PR. Do not alter a published production version.
@@ -172,5 +172,6 @@ extends the hosted automation and sets `displayName` and `triggers`, with
 
 `github-pr-labeled` and `github-pr-labeled-review` differ only in their prompt.
 The first tells the foreman to enter the review stage. The second is for an
-automation whose `stage` is the review stage. No hosted definition sets
-`stage`; a Factory override sets it to send the run to a blueprint stage.
+automation whose `stage` is the review stage. Include one of them, not both:
+both start on the same event. No hosted definition sets `stage`; a Factory
+override sets it to send the run to a blueprint stage.
